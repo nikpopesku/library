@@ -1,6 +1,9 @@
 from django.contrib import admin
+from django.contrib.admin.options import IS_POPUP_VAR
 from django.db.models import Count, F
+from django.http import HttpResponseRedirect
 from django.utils.html import format_html
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from .forms import AuthorForm, BookForm, MovieForm
 from .models import Actor, Author, Book, Language, Movie, Tag
@@ -20,8 +23,26 @@ def _thumbnail(image, noun, title):
     )
 
 
+class ReturnToDashboardOnSaveMixin:
+    def response_add(self, request, obj, post_url_continue=None):
+        response = super().response_add(request, obj, post_url_continue)
+        next_url = self._dashboard_return_url(request)
+        return HttpResponseRedirect(next_url) if next_url else response
+
+    def _dashboard_return_url(self, request):
+        if not self._is_plain_save(request):
+            return None
+        next_url = request.GET.get("next", "")
+        if url_has_allowed_host_and_scheme(next_url, {request.get_host()}, request.is_secure()):
+            return next_url
+        return None
+
+    def _is_plain_save(self, request):
+        return not ({"_continue", "_addanother", IS_POPUP_VAR} & request.POST.keys())
+
+
 @admin.register(Book)
-class BookAdmin(admin.ModelAdmin):
+class BookAdmin(ReturnToDashboardOnSaveMixin, admin.ModelAdmin):
     form = BookForm
     list_display = (
         "cover_thumbnail",
@@ -43,7 +64,7 @@ class BookAdmin(admin.ModelAdmin):
 
 
 @admin.register(Movie)
-class MovieAdmin(admin.ModelAdmin):
+class MovieAdmin(ReturnToDashboardOnSaveMixin, admin.ModelAdmin):
     form = MovieForm
     list_display = ("poster_thumbnail", "title", "release_year", "language", "watched_at", "rating")
     list_filter = ("release_year", "watched_at", "language", "rating")
