@@ -9,6 +9,9 @@
     <h1>Movies</h1>
     <p>{{ total_count }} movie{{ total_count|pluralize }}</p>
   </div>
+  {% if user.is_staff and perms.books.add_movie %}
+    <a class="primary-button" href="{% url 'admin:books_movie_add' %}?next={{ request.get_full_path|urlencode }}">Add movie</a>
+  {% endif %}
 </section>
 
 <div class="filters-bar">
