@@ -1,11 +1,11 @@
 FROM ghcr.io/astral-sh/uv:0.13.6 AS uv
-FROM python:3.14.10-slim AS runtime
+FROM python:3.14.11-slim AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1     PYTHONUNBUFFERED=1     UV_COMPILE_BYTECODE=1     UV_LINK_MODE=copy     PATH="/app/.venv/bin:$PATH"
 
 WORKDIR /app
 
-ARG SECURITY_REBUILD=2026-12-08
+ARG SECURITY_REBUILD=2026-12-11
 RUN apt-get update     && apt-get upgrade -y --no-install-recommends     && apt-get install -y --no-install-recommends libpq5     && rm -rf /var/lib/apt/lists/*
 
 # The app installs via uv into /app/.venv; system pip is unused and ships vulnerable vendored libs.
