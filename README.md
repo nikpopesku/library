@@ -103,9 +103,10 @@ volumes and can create parallel routers. Their migration requires a coordinated 
 monitoring cutover rather than text replacement. Django modules (`reading`, `reading_project`)
 and migration labels also remain stable. The uv project metadata is named `library`.
 
-Production is `library.run24.top`. Staging is `library.a007.bid` and local
-development is `librarylocal.a007.bid`; their former Reading addresses redirect permanently
-with paths and query strings preserved. The former production hostname redirects too.
+Production is `library.run24.top`. Staging is `library-staging.a007.bid` (TECH-24) and local
+development is `librarylocal.a007.bid`; their former addresses (`library.a007.bid`,
+`reading.a007.bid`, `readinglocal.a007.bid`) redirect permanently with paths and query
+strings preserved. The former production hostname redirects too.
 Orion keeps its hostname. Buying an entirely new production domain remains a separate task.
 
 After renaming GitHub, verify the repository ID, Actions secret names, `prod` environment,
