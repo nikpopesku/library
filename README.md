@@ -104,9 +104,9 @@ monitoring cutover rather than text replacement. Django modules (`reading`, `rea
 and migration labels also remain stable. The uv project metadata is named `library`.
 
 Production is `library.run24.top`. Staging is `library-staging.a007.bid` (TECH-24) and local
-development is `librarylocal.a007.bid`; their former addresses (`library.a007.bid`,
-`reading.a007.bid`, `readinglocal.a007.bid`) redirect permanently with paths and query
-strings preserved. The former production hostname redirects too.
+development is `librarylocal.a007.bid`. The former local address `readinglocal.a007.bid` and
+the former production hostname redirect permanently with paths and query strings preserved.
+The former staging addresses `library.a007.bid` and `reading.a007.bid` were removed (TECH-24).
 Orion keeps its hostname. Buying an entirely new production domain remains a separate task.
 
 After renaming GitHub, verify the repository ID, Actions secret names, `prod` environment,
@@ -116,6 +116,9 @@ security webhook secrets remain attached to the same repository; their next norm
 verify delivery without sending a synthetic release notification.
 
 ### Production, staging and local hostname rollout
+
+Historical (RD-42). The staging names below were later replaced by `library-staging.a007.bid`
+and removed (TECH-24).
 
 1. In Cloudflare, create `library.run24.top` with the same origin/proxy settings as
    `reading.run24.top`. Create `library.a007.bid` with the same origin/proxy settings as
