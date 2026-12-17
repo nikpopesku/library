@@ -32,14 +32,6 @@ services:
         - "traefik.http.routers.reading-staging-https.entrypoints=websecure"
         - "traefik.http.routers.reading-staging-https.tls=true"
         - "traefik.http.routers.reading-staging-https.tls.certresolver=myresolver"
-        - "traefik.http.routers.reading-staging-legacy.rule=Host(`library.a007.bid`) || Host(`reading.a007.bid`)"
-        - "traefik.http.routers.reading-staging-legacy.entrypoints=websecure"
-        - "traefik.http.routers.reading-staging-legacy.tls=true"
-        - "traefik.http.routers.reading-staging-legacy.tls.certresolver=myresolver"
-        - "traefik.http.routers.reading-staging-legacy.middlewares=library-staging-redirect"
-        - "traefik.http.middlewares.library-staging-redirect.redirectregex.regex=^https?://(?:library|reading)[.]a007[.]bid(.*)"
-        - "traefik.http.middlewares.library-staging-redirect.redirectregex.replacement=https://library-staging.a007.bid$${1}"
-        - "traefik.http.middlewares.library-staging-redirect.redirectregex.permanent=true"
 
 networks:
   default:
