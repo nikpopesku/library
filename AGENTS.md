@@ -165,3 +165,20 @@ The CI workflow (`.github/workflows/ci.yml`) uses these exact env vars:
 - **One migration file per PR max.** If multiple models changed, edit the generated migration to merge them, or split into separate PRs.
 - If you didn't change any models but CI reports `makemigrations --check` failure, it means someone else's branch changed models and its migration was not applied to your branch's test DB — this is a false positive from parallel development. Verify by running `uv run python manage.py makemigrations` yourself; if nothing is generated (empty "No changes detected"), force-push to trigger CI again.
 - Always commit `uv.lock` if `pyproject.toml` was modified (deps changed).
+
+## Code Review Rules
+
+- Preserve the hidden deleted-book state in user-facing lists, search/filter options, and counts. Flag changes that reintroduce deleted books or discard existing ratings/status data; explicit administrative access may include deleted records.
+- Check Django schema changes and startup migration behaviour for data loss and rolling-deployment incompatibility. Preserve existing database, volume, stack, container, and Django module identities through application renames unless an explicit migration plan accompanies the change.
+- Check production configuration for exposed debug output, embedded secrets, and weakened host/CSRF boundaries. Keep staging deployment and tag-triggered production deployment separate, with the master/monotonic-release guards preserved.
+
+## Pull request review workflow
+
+Claude implements the task; Codex supplies an independent review in the GitHub PR.
+Include the Jira link and verification evidence in the PR description. Address actionable
+findings and request `@codex review` again after fixes if a new review has not started.
+Confirm that the review covers the current commit before merging. A reaction alone is
+not a completed review. Keep CI and required human approvals in place; no findings is
+not a guarantee of correctness. Do not merge without the user's authorization.
+
+See the [shared review setup and verification guide](https://github.com/nikpopesku/pe/blob/master/docs/code-review.md).
