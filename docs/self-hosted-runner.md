@@ -92,6 +92,8 @@ The guest runner service starts on boot and restarts on failure. Its process tre
 has a 6 GiB memory limit, 350% CPU quota and a task limit. Docker build/service
 processes run under the Docker daemon; the VM's 8 GiB/4-vCPU allocation limits their
 combined resource use. The host user service has an additional 10 GiB memory cap.
+The service uses `UMask=0077`. CI explicitly grants read access to its public
+checkout for the non-root actionlint container; credential directories remain private.
 
 ## Validation and rollout
 

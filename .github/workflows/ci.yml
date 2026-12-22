@@ -29,6 +29,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Allow container lint action to read the checkout
+        run: chmod -R a+rX "$GITHUB_WORKSPACE"
+
       - name: Lint GitHub Actions workflows
         uses: rhysd/actionlint@v1.7.12
 
