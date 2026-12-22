@@ -110,8 +110,9 @@ combined resource use. The host user service has an additional 10 GiB memory cap
    or weaken existing release guards to finish the migration.
 
 GitHub artifacts/cache storage and registry usage remain separate from runner
-compute. This pilot adds no artifact uploads; existing uv caching and Codecov usage
-remain. Monitor storage charges and local disk consumption. A local runner has no
+compute. Docker build actions retain their default build-record uploads, including
+the new smoke-publication job; account for those records and artifact retention.
+Existing uv caching and Codecov usage remain. Monitor storage charges and local disk consumption. A local runner has no
 additional VPS charge but uses local electricity, bandwidth and disk.
 
 ## Operation and recovery
