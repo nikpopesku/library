@@ -120,6 +120,8 @@ additional VPS charge but uses local electricity, bandwidth and disk.
   directory's `console.log`. Stop/start the user service to stop/start the VM.
   Pause new jobs and wait for active deployments before shutdown or maintenance.
 - Guest: inspect `systemctl status 'actions.runner.*'` and runner `_diag` logs.
+  Rejections are also recorded with `journalctl -t library-runner-policy`; worker
+  termination can prevent GitHub job logs from uploading.
   A queued job needs matching labels and an idle online runner. Sleeping/offline
   hosts leave jobs queued; GitHub eventually expires them.
 - Cleanup runs before accepted jobs and after completion, each bounded to 120 seconds.

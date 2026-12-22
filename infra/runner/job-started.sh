@@ -10,6 +10,8 @@ reject() {
         IFS= read -r parent_name < "/proc/$PPID/comm" || true
     fi
     if [[ $parent_name == Runner.Worker ]]; then
+        /usr/bin/logger -t library-runner-policy -- \
+            "Rejected ${GITHUB_REPOSITORY:-unknown} run ${GITHUB_RUN_ID:-unknown} (${GITHUB_EVENT_NAME:-unknown}, ${GITHUB_REF:-unknown}): $*" || true
         kill -KILL "$PPID"
     fi
     exit 1
