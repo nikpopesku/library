@@ -25,5 +25,7 @@ case "${GITHUB_EVENT_NAME:-}:${GITHUB_REF:-}" in
     *) reject 'only trusted pushes, master schedules and approved manual refs are allowed' ;;
 esac
 
-timeout 120 /usr/local/lib/library-runner/cleanup.sh
+if ! timeout 120 /usr/local/lib/library-runner/cleanup.sh; then
+    reject 'cleanup did not complete'
+fi
 echo 'Library runner trust check passed.'

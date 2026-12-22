@@ -33,4 +33,6 @@ check deny nikpopesku/library workflow_dispatch refs/heads/untrusted
 check deny nikpopesku/library schedule refs/heads/untrusted
 check deny attacker/library push refs/heads/master
 check deny '' '' ''
-echo 'Runner trust policy: 12 cases passed.'
+printf '#!/usr/bin/env bash\nexit 1\n' > "$test_dir/timeout"
+check deny nikpopesku/library push refs/heads/master
+echo 'Runner trust policy: 13 cases passed.'
