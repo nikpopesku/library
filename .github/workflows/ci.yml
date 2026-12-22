@@ -33,7 +33,9 @@ jobs:
         uses: rhysd/actionlint@v1.7.12
 
       - name: Test runner trust policy
-        run: infra/runner/job-started.test.sh
+        run: |
+          infra/runner/job-started.test.sh
+          python3 infra/runner/test_worker_abort.py
 
       - name: Test image-scan notifications
         run: .github/scripts/image-scan.test.sh
