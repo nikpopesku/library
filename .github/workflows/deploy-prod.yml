@@ -30,7 +30,9 @@ env:
 
 jobs:
   guard:
-    runs-on: ubuntu-latest
+    if: github.event_name == 'push' || github.ref == 'refs/heads/master'
+    runs-on: ${{ fromJSON(vars.LIBRARY_RUNNER || '["ubuntu-latest"]') }}
+    timeout-minutes: 45
     environment: prod
     permissions:
       contents: read
@@ -40,6 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6.0.2
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Resolve tag
@@ -68,6 +71,7 @@ jobs:
           TITAN_HOST: ${{ secrets.TITAN_HOST }}
           TITAN_USER: ${{ secrets.TITAN_USER }}
         run: |
+          trap 'rm -f ~/ssh_key' EXIT
           install -m 600 /dev/null ~/ssh_key && printf '%s\n' "$SSH_KEY" > ~/ssh_key
           IMAGE=$(ssh -i ~/ssh_key -o StrictHostKeyChecking=accept-new "$TITAN_USER@$TITAN_HOST" \
             "docker service inspect reading_web --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}'" || true)
@@ -95,7 +99,8 @@ jobs:
           fi
 
   build-and-deploy:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.LIBRARY_RUNNER || '["ubuntu-latest"]') }}
+    timeout-minutes: 45
     needs: guard
     environment: prod
     permissions:
@@ -111,7 +116,11 @@ jobs:
     steps:
       - uses: actions/checkout@v6.0.2
         with:
+          persist-credentials: false
           ref: ${{ needs.guard.outputs.sha }}
+
+      - name: Normalize public checkout permissions
+        run: chmod -R a+rX "$GITHUB_WORKSPACE"
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v4.2.0
@@ -245,7 +254,8 @@ jobs:
             docker service ls --filter label=com.docker.stack.namespace=reading
 
   release:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.LIBRARY_RUNNER || '["ubuntu-latest"]') }}
+    timeout-minutes: 45
     needs: build-and-deploy
     permissions:
       contents: write
@@ -261,7 +271,8 @@ jobs:
           fi
 
   notify:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.LIBRARY_RUNNER || '["ubuntu-latest"]') }}
+    timeout-minutes: 45
     needs:
       - guard
       - release
@@ -270,6 +281,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6.0.2
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Notify Slack
