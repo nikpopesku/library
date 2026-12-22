@@ -119,6 +119,10 @@ additional VPS charge but uses local electricity, bandwidth and disk.
 - Host: `systemctl --user status library-runner-vm`; console output is in the state
   directory's `console.log`. Stop/start the user service to stop/start the VM.
   Pause new jobs and wait for active deployments before shutdown or maintenance.
+  Host sleep interrupts running jobs and can make GitHub abandon them. For a planned
+  run, `systemd-inhibit --what=sleep:idle --why='Library CI' gh run watch RUN_ID
+  --repo nikpopesku/library --exit-status` holds a temporary inhibitor until that
+  run finishes. This does not change the computer's permanent power settings.
 - Guest: inspect `systemctl status 'actions.runner.*'` and runner `_diag` logs.
   Rejections are also recorded with `journalctl -t library-runner-policy`; worker
   termination can prevent GitHub job logs from uploading.
