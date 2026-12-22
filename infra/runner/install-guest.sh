@@ -11,8 +11,9 @@ runner_sha=54f810059f43463d2caf9d57fec2fc04fab8f57fd207c6d77be57ff7f07ba11f
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
-apt-get install -y ca-certificates curl git jq unzip docker.io docker-buildx docker-compose-v2 \
+apt-get install -y ca-certificates curl git jq unzip \
     libicu74 gh unattended-upgrades
+bash "$script_dir/install-docker.sh"
 id actions >/dev/null 2>&1 || useradd --create-home --shell /bin/bash actions
 usermod -aG docker actions
 install -d -o actions -g actions /opt/actions-runner /opt/hostedtoolcache

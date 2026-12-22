@@ -80,6 +80,9 @@ Copy `infra/runner/` into `/home/runneradmin/runner-setup` with the same SSH opt
 It installs Docker, Buildx, GitHub CLI, runner dependencies and the pinned official
 runner archive, verified against its release SHA256. GitHub runner auto-updates stay
 enabled. Tool downloads use `/opt/hostedtoolcache`.
+Docker uses its official stable APT repository: the older Ubuntu-packaged Docker
+29.1.3 exposed an upstream containerd/BuildKit snapshot-export failure in the pilot.
+Stop the idle runner before running `install-docker.sh` to update that toolchain.
 
 Obtain the short-lived repository registration token on the host and pipe it over
 SSH into `sudo bash runner-setup/register-guest.sh`. For example, pipe the output of
