@@ -2,7 +2,18 @@
 set -euo pipefail
 
 # Keep this file outside the checkout, owned by root. Labels alone do not stop PR jobs.
-reject() { echo "::error::Library runner rejected this job: $*" >&2; exit 1; }
+reject() {
+    echo "::error::Library runner rejected this job: $*" >&2
+    # A failing hook alone can leave always() steps eligible. Stop the worker instead.
+    local parent_name=''
+    if [[ -r /proc/$PPID/comm ]]; then
+        IFS= read -r parent_name < "/proc/$PPID/comm" || true
+    fi
+    if [[ $parent_name == Runner.Worker ]]; then
+        kill -KILL "$PPID"
+    fi
+    exit 1
+}
 
 [[ ${GITHUB_REPOSITORY:-} == nikpopesku/library ]] || reject 'unexpected repository'
 case "${GITHUB_EVENT_NAME:-}:${GITHUB_REF:-}" in

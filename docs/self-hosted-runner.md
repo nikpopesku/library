@@ -32,7 +32,8 @@ Cloudflare Access monitoring: both workflows in `monitoring` were confirmed
 
 Labels are scheduling hints, not authorization. The root-installed job-start hook
 rejects PR, `pull_request_target`, `workflow_run`, unexpected repositories, and
-unapproved refs before executing job steps. It permits master pushes, `v*` tag pushes,
+unapproved refs before executing job steps. Rejection terminates the worker process
+so that steps using `always()` cannot continue after a failed hook. It permits master pushes, `v*` tag pushes,
 master schedules and manual master runs. A root-owned `/etc/library-runner/pilot-ref`
 may temporarily name **one reviewed branch** for manual CI validation; delete it
 after the pilot. Never accept arbitrary refs or execute unreviewed code on this VM.
