@@ -36,6 +36,10 @@ apt-get update
 # Use Docker's stable packages rather than Ubuntu's older embedded BuildKit.
 apt-get install -y --no-install-recommends docker-ce docker-ce-cli containerd.io \
     docker-buildx-plugin docker-compose-plugin
-systemctl enable --now docker
+systemctl daemon-reload
+# Recreate socket activation after replacing Ubuntu's Docker packages.
+systemctl stop docker.service docker.socket
+systemctl reset-failed docker.service docker.socket
+systemctl enable --now docker.socket docker.service
 docker version --format '{{.Server.Version}}'
 docker buildx inspect --bootstrap
