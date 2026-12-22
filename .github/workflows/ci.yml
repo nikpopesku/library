@@ -1,10 +1,19 @@
 name: CI
 
 on:
+  workflow_dispatch:
+    inputs:
+      publish-smoke-image:
+        description: 'Publish an isolated runner-smoke image tag to GHCR'
+        type: boolean
+        default: false
   push:
     branches: [master]
   pull_request:
     branches: ["**"]
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -12,18 +21,29 @@ concurrency:
 
 jobs:
   workflow-lint:
-    runs-on: ubuntu-latest
+    # PR code always uses GitHub-hosted compute; the VM hook also rejects PR events.
+    runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars.LIBRARY_RUNNER || '["ubuntu-latest"]') }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6.0.2
+        with:
+          persist-credentials: false
 
       - name: Lint GitHub Actions workflows
         uses: rhysd/actionlint@v1.7.12
+
+      - name: Test runner trust policy
+        run: infra/runner/job-started.test.sh
 
       - name: Test image-scan notifications
         run: .github/scripts/image-scan.test.sh
 
   django-checks:
-    runs-on: ubuntu-latest
+    # PR code always uses GitHub-hosted compute; the VM hook also rejects PR events.
+    runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars.LIBRARY_RUNNER || '["ubuntu-latest"]') }}
+    timeout-minutes: 30
+    env:
+      UV_HTTP_TIMEOUT: '300'
 
     services:
       postgres:
@@ -38,10 +58,12 @@ jobs:
           --health-timeout 5s
           --health-retries 5
         ports:
-          - 5432:5432
+          - 5432/tcp
 
     steps:
       - uses: actions/checkout@v6.0.2
+        with:
+          persist-credentials: false
 
       - name: Install uv
         uses: astral-sh/setup-uv@v7
@@ -64,28 +86,28 @@ jobs:
         env:
           DJANGO_DEBUG: "1"
           DJANGO_SECRET_KEY: testsecret
-          DATABASE_URL: postgresql://reading:reading@127.0.0.1:5432/reading_test?sslmode=disable
+          DATABASE_URL: postgresql://reading:reading@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/reading_test?sslmode=disable
         run: uv run python manage.py check
 
       - name: Check migrations are current
         env:
           DJANGO_DEBUG: "1"
           DJANGO_SECRET_KEY: testsecret
-          DATABASE_URL: postgresql://reading:reading@127.0.0.1:5432/reading_test?sslmode=disable
+          DATABASE_URL: postgresql://reading:reading@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/reading_test?sslmode=disable
         run: uv run python manage.py makemigrations --check --dry-run
 
       - name: Run migrations
         env:
           DJANGO_DEBUG: "1"
           DJANGO_SECRET_KEY: testsecret
-          DATABASE_URL: postgresql://reading:reading@127.0.0.1:5432/reading_test?sslmode=disable
+          DATABASE_URL: postgresql://reading:reading@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/reading_test?sslmode=disable
         run: uv run python manage.py migrate --noinput
 
       - name: Run tests with coverage
         env:
           DJANGO_DEBUG: "1"
           DJANGO_SECRET_KEY: testsecret
-          DATABASE_URL: postgresql://reading:reading@127.0.0.1:5432/reading_test?sslmode=disable
+          DATABASE_URL: postgresql://reading:reading@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/reading_test?sslmode=disable
         run: uv run coverage run manage.py test
 
       - name: Generate coverage report
@@ -102,12 +124,39 @@ jobs:
           skip_validation: true
 
   docker-build:
-    runs-on: ubuntu-latest
+    # PR code always uses GitHub-hosted compute; the VM hook also rejects PR events.
+    runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars.LIBRARY_RUNNER || '["ubuntu-latest"]') }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6.0.2
+        with:
+          persist-credentials: false
       - name: Build Docker image
         uses: docker/build-push-action@v7.2.0
         with:
           context: .
           push: false
           tags: ghcr.io/nikpopesku/library-web:ci
+
+  publish-smoke-image:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish-smoke-image
+    needs: [workflow-lint, django-checks, docker-build]
+    runs-on: ${{ fromJSON(vars.LIBRARY_RUNNER || '["ubuntu-latest"]') }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6.0.2
+        with:
+          persist-credentials: false
+      - uses: docker/login-action@v4.2.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7.2.0
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/nikpopesku/library-web:runner-smoke-${{ github.sha }}

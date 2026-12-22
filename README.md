@@ -5,6 +5,8 @@ and a log of movies watched. The left menu switches between Reading (default) an
 
 **Repository:** <https://github.com/nikpopesku/library>
 
+CI runner provisioning, trust policy and recovery: [self-hosted runner guide](docs/self-hosted-runner.md).
+
 **Live after hostname rollout:** <https://library.run24.top> (formerly `reading.run24.top`)
 
 ## Stack

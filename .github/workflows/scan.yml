@@ -34,7 +34,8 @@ permissions:
 jobs:
   scan:
     name: Scan Library image
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.LIBRARY_RUNNER || '["ubuntu-latest"]') }}
+    timeout-minutes: 45
     env:
       SLACK_SECURITY_WEBHOOK_URL: ${{ secrets.SLACK_SECURITY_WEBHOOK_URL }}
       IMAGE_REF: ${{ inputs.image-ref || 'ghcr.io/nikpopesku/library-web:latest' }}
