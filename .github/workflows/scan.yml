@@ -74,6 +74,11 @@ jobs:
         id: trivy
         uses: aquasecurity/trivy-action@v0.35.0
         with:
+          # Avoid restoring a binary cache path that is not visible to the runner action container.
+          cache: ${{ runner.environment != 'self-hosted' }}
+          cache-dir: >-
+            ${{ runner.environment == 'self-hosted' && format('{0}/.cache/trivy', runner.temp)
+            || format('{0}/.cache/trivy', github.workspace) }}
           image-ref: ${{ env.IMAGE_REF }}
           scanners: vuln
           format: json
