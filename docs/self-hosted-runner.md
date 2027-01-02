@@ -1,5 +1,9 @@
 # Library self-hosted runner
 
+> **Since 2027-01-02 trusted jobs run on the sirius server** (`gha-sirius-library-1`, same labels).
+> The VM below is offline. The sirius runner is a container: it has no `gh`, and Docker-based
+> actions see an empty workspace.
+
 TECH-29 uses a dedicated local Ubuntu 24.04 x64 VM. The initial allocation is 4 vCPUs,
 8 GiB RAM and an 80 GiB sparse disk, with one repository runner named `library-local`.
 It shares neither host directories nor the host Docker socket. Guest SSH is forwarded

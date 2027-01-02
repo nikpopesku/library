@@ -263,12 +263,18 @@ jobs:
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+        # TECH-32: curl, because the sirius runner has no gh.
         run: |
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release $TAG already exists (redeploy/rollback)."
-          else
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes --verify-tag
-          fi
+          RELEASES="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases"
+          STATUS=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" "$RELEASES/tags/$TAG")
+          case "$STATUS" in
+            200) echo "Release $TAG already exists (redeploy/rollback)." ;;
+            404)
+              # guard has already checked that the tag exists.
+              jq -n --arg tag "$TAG" '{tag_name: $tag, name: $tag, generate_release_notes: true}' \
+                | curl -sS --fail-with-body -X POST -H "Authorization: Bearer $GH_TOKEN" --data @- "$RELEASES" ;;
+            *) echo "::error::Looking up release $TAG returned HTTP $STATUS"; exit 1 ;;
+          esac
 
   notify:
     runs-on: ${{ fromJSON(vars.LIBRARY_RUNNER || '["ubuntu-latest"]') }}
