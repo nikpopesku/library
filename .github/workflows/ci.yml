@@ -32,8 +32,18 @@ jobs:
       - name: Normalize public checkout permissions
         run: chmod -R a+rX "$GITHUB_WORKSPACE"
 
+      # TECH-32: files go in through stdin: the sirius runner is a container, so a Docker-based
+      # action or a bind mount sees an empty workspace there.
       - name: Lint GitHub Actions workflows
-        uses: rhysd/actionlint@v1.7.12
+        run: |
+          status=0
+          for file in .github/workflows/*.y*ml; do
+            echo "$file"
+            # shellcheck disable=SC2094  # the file is only read
+            docker run --rm -i rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 \
+              -stdin-filename "$file" - < "$file" || status=1
+          done
+          exit "$status"
 
       - name: Test runner trust policy
         run: |
@@ -87,32 +97,49 @@ jobs:
       - name: Check formatting
         run: uv run ruff format --check .
 
+      # TECH-32: on GitHub's runners the published port is on 127.0.0.1. The sirius runner is itself
+      # a container, where that port isn't reachable, so it joins the database's network instead.
+      - name: Connect to the database
+        env:
+          DB_ID: ${{ job.services.postgres.id }}
+          DB_NETWORK: ${{ job.services.postgres.network }}
+          DB_PORT: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          self=$(sed -n 's#.*/containers/\([0-9a-f]\{64\}\)/hostname .*#\1#p' /proc/self/mountinfo | head -1)
+          if [ -n "$self" ]; then
+            docker network connect "$DB_NETWORK" "$self"
+            echo "RUNNER_CONTAINER=$self" >> "$GITHUB_ENV"
+            host=$(docker inspect --format "{{(index .NetworkSettings.Networks \"$DB_NETWORK\").IPAddress}}" "$DB_ID")
+            port=5432
+          else
+            host=127.0.0.1
+            port=$DB_PORT
+          fi
+          timeout 10 bash -c "exec 3<>/dev/tcp/$host/$port" || { echo "::error::Postgres is not reachable on $host:$port"; exit 1; }
+          echo "DATABASE_URL=postgresql://reading:reading@$host:$port/reading_test?sslmode=disable" >> "$GITHUB_ENV"
+
       - name: Django checks
         env:
           DJANGO_DEBUG: "1"
           DJANGO_SECRET_KEY: testsecret
-          DATABASE_URL: postgresql://reading:reading@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/reading_test?sslmode=disable
         run: uv run python manage.py check
 
       - name: Check migrations are current
         env:
           DJANGO_DEBUG: "1"
           DJANGO_SECRET_KEY: testsecret
-          DATABASE_URL: postgresql://reading:reading@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/reading_test?sslmode=disable
         run: uv run python manage.py makemigrations --check --dry-run
 
       - name: Run migrations
         env:
           DJANGO_DEBUG: "1"
           DJANGO_SECRET_KEY: testsecret
-          DATABASE_URL: postgresql://reading:reading@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/reading_test?sslmode=disable
         run: uv run python manage.py migrate --noinput
 
       - name: Run tests with coverage
         env:
           DJANGO_DEBUG: "1"
           DJANGO_SECRET_KEY: testsecret
-          DATABASE_URL: postgresql://reading:reading@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/reading_test?sslmode=disable
         run: uv run coverage run manage.py test
 
       - name: Generate coverage report
@@ -127,6 +154,11 @@ jobs:
           name: django-tests
           token: ${{ secrets.CODECOV_TOKEN }}
           skip_validation: true
+
+      # GitHub can't remove the job's network while the runner is still in it.
+      - name: Leave the database network
+        if: always() && env.RUNNER_CONTAINER != ''
+        run: docker network disconnect --force "${{ job.services.postgres.network }}" "$RUNNER_CONTAINER"
 
   docker-build:
     # PR code always uses GitHub-hosted compute; the VM hook also rejects PR events.
